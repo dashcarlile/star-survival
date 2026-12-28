@@ -10,13 +10,13 @@
   const LAYERS = {
     deep: ['Deep space', 'Galaxies, nebulae and star clusters'],
     sat: ['Satellites', 'The Space Station and about 150 of the brightest, live'],
-    air: ['Atmosphere', 'Daylight, twilight and haze, as your eyes would see it'],
+    air: ['Atmosphere', 'Realistic sky: daylight and twilight hide the stars'],
     coord: ['Sky coordinates', "The celestial sphere's own grid, and the Sun's yearly path"],
     grid: ['Direction and height', 'Compass bearing and degrees above the horizon'],
     lines: ['Constellation lines'], cons: ['Constellation names'], stars: ['Star names'], mw: ['Milky Way']
   };
-  const saved = store.get('show'); if (saved && !saved.v) delete saved.air; // atmosphere used to start off; older saves pick up the new default
-  const show = { lines: true, cons: true, stars: true, mw: true, deep: false, sat: false, air: true, coord: false, grid: false, ...saved, v: 1 };
+  const saved = store.get('show'); if (saved && saved.v !== 2) delete saved.air; // older saves pick up the current default
+  const show = { lines: true, cons: true, stars: true, mw: true, deep: false, sat: false, air: false, coord: false, grid: false, ...saved, v: 2 };
 
   let offset = null;              // ms the user has moved away from now; null = live
   const time = () => Date.now() + (offset || 0);
@@ -102,14 +102,14 @@
   // ---- atmosphere ----
   const ease = (a, b, x) => { const k = min(1, max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   const airCv = document.createElement('canvas'), ag = airCv.getContext('2d');
-  function air(s) { // s = Sun height in degrees; painted small, then scaled up smoothly
+  function air(s, k) { // s = Sun height in degrees, k = strength (1 = realistic, less = a tint behind the stars); painted small, then scaled up smoothly
     const w = 64, h = max(8, Math.round(64 * H / W)); if (airCv.width !== w || airCv.height !== h) { airCv.width = w; airCv.height = h; }
     const im = ag.createImageData(w, h), day = ease(-9, 8, s), glow = ease(-17, -3, s) * (1 - ease(2, 14, s) * .85), sun = B.sun.h, sl = hypot(sun[0], sun[1]) || 1;
     for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o += 4) {
       const v = unproject((i + .5) * W / w, (j + .5) * H / h), a = max(0, v[2]), low = Math.exp(-a * 3.2), vl = hypot(v[0], v[1]) || 1;
       const side = (1 + (v[0] * sun[0] + v[1] * sun[1]) / (vl * sl)) / 2, warm = min(1, glow * side * side * Math.exp(-a * 5.5)), halo = day * Math.max(0, dot(v, sun)) ** 24 * .45;
       const N = [12 + 7 * low, 19 + 9 * low, 33 + 11 * low], Y = [52 + 96 * low, 108 + 78 * low, 178 + 40 * low], G = [232, 138, 78];
-      for (let c = 0; c < 3; c++) { let x = N[c] + (Y[c] - N[c]) * day; x += (G[c] - x) * warm * .85; im.data[o + c] = x + (255 - x) * halo; }
+      for (let c = 0; c < 3; c++) { let x = N[c] + (Y[c] - N[c]) * day; x += (G[c] - x) * warm * .85; x += (255 - x) * halo; im.data[o + c] = N[c] + (x - N[c]) * k; }
       im.data[o + 3] = 255;
     }
     ag.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(airCv, 0, 0, W, H);
@@ -138,7 +138,7 @@
     const zoom = 80 / view.fov, labels = [], sunUp = altaz(B.sun.h)[0], eye = show.air ? eyeLimit(sunUp) : 9;
     const dark = show.air ? ease(3, 14, -sunUp) : 1; // 1 = night, 0 = daylight: fades the drawn-on layers
     const lit = show.air && !redOn; // red light keeps the stars realistic but never paints a bright sky
-    if (lit) air(sunUp); halo = lit && sunUp > -14;
+    if (lit) air(sunUp, 1); else if (!redOn && sunUp > -17) air(sunUp, .34); halo = lit && sunUp > -14;
 
     if (show.mw && dark > .02) {
       g.globalCompositeOperation = 'lighter';
@@ -261,7 +261,8 @@
   function status() {
     const t = time(), s = altaz(B.sun.h)[0];
     $('when').textContent = new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    $('cond').textContent = (s > -.8 ? (show.air ? 'Daytime. To see the stars behind it, turn off Atmosphere in Layers' : "Sun is up, so stars won't be visible") : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough ? '. Location is a guess: set yours in Settings' : '');
+    $('cond').textContent = (s > -.8 ? (show.air ? 'Daytime. To see the stars, turn off Atmosphere in Layers' : "Daytime: the stars are up there, but too faint to see outside") : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough ? '. Location is a guess: set yours in Settings' : '');
+    $('cond').classList.toggle('day', s > -.8);
     $('now').setAttribute('aria-pressed', offset === null);
   }
   function details() {
