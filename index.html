@@ -39,7 +39,7 @@
 
 <section id="past" hidden aria-label="History">
   <button id="past-close" aria-label="Close history">&times;</button>
-  <h1>Skies of the past</h1>
+  <h1>Historical celestial events</h1>
   <p class="hint">Tap one to go to that place and night.</p>
   <div id="past-list"></div>
   <h2>Any date</h2>
@@ -98,7 +98,7 @@
       <label>Longitude <input id="lon" type="number" step="any" min="-180" max="180"></label>
     </div>
     <p class="hint">South and west are negative. Typing a location turns automatic updates off. Your location is saved on this device only.</p>
-    <p class="hint">Star data: d3-celestial &copy; 2015 Olaf Frohn, <a href="LICENSE-star-data.txt">BSD license</a>. Satellite orbits: <a href="https://celestrak.org" rel="noreferrer">CelesTrak</a>. Star types and distances: Hipparcos, ESA. Planets of other stars: NASA Exoplanet Archive. Asteroids and comets: NASA/JPL.</p>
+    <p class="hint">Star data: d3-celestial &copy; 2015 Olaf Frohn, <a href="LICENSE-star-data.txt">BSD license</a>. Satellite orbits: <a href="https://celestrak.org" rel="noreferrer">CelesTrak</a>. Compass correction: World Magnetic Model, NOAA and BGS. Star types and distances: Hipparcos, ESA. Planets of other stars: NASA Exoplanet Archive. Asteroids and comets: NASA/JPL.</p>
     <p id="loc-err" role="alert"></p>
     <div class="row end"><button value="cancel" formnovalidate>Cancel</button><button id="save" value="save" class="main">Save</button></div>
   </form>
@@ -109,6 +109,7 @@
 <script src="astro.js"></script>
 <script src="sats.js"></script>
 <script src="history.js"></script>
+<script src="motion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

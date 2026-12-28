@@ -9,6 +9,7 @@
   let place = store.get('place') || guess;
   // Icon bar: key, caption, icon, what it means when it comes on
   const LAYERS = [
+    ['aim', 'Point phone', '<rect x="8" y="5" width="8" height="14" rx="1.800"/><path d="M11 16.500h2M4.500 8.500a7 7 0 0 0 0 7M19.500 8.500a7 7 0 0 1 0 7"/>', 'The sky moves as you move the phone'],
     ['lines', 'Lines', '<circle cx="5" cy="17" r="1.6"/><circle cx="10" cy="7" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="17" cy="18" r="1.6"/><path d="M5.8 15.5 9.3 8.5M11.6 6.9l5.8-.7M18.8 7.6l-1.6 8.8"/>', 'Lines joining the constellations'],
     ['cons', 'Names', '<path d="M4 7V4h16v3M12 4v16M9 20h6"/>', 'Constellation names'],
     ['stars', 'Star names', '<path d="m12 3 2.6 5.8 6.4.7-4.8 4.2 1.4 6.3L12 16.8 6.4 20l1.4-6.3L3 9.500l6.400-.7z"/>', 'Names of the brighter stars'],
@@ -30,6 +31,7 @@
   const time = () => Date.now() + (offset || 0);
   let visit = null, home = place; // visit: a trip to another date and place; home is never overwritten by it
   const view = { az: 180, alt: 24, fov: 80 };
+  let aim = null; // while the phone steers the view: {c, u, trim, ...}
   let W = 0, H = 0, S = 1, CY = 0, M, B, sel = null, F, dirty = false;
 
   // ---- catalogue ----
@@ -90,7 +92,8 @@
   // ---- projection (stereographic: keeps constellation shapes true) ----
   function frame() {
     const a = view.az * D, h = view.alt * D;
-    F = { c: [cos(h) * cos(a), cos(h) * sin(a), sin(h)], r: [-sin(a), cos(a), 0], u: [-sin(h) * cos(a), -sin(h) * sin(a), cos(h)] };
+    if (aim?.c) { const { c, u } = aim; F = { c, u, r: [u[1] * c[2] - u[2] * c[1], u[2] * c[0] - u[0] * c[2], u[0] * c[1] - u[1] * c[0]] }; }
+    else F = { c: [cos(h) * cos(a), cos(h) * sin(a), sin(h)], r: [-sin(a), cos(a), 0], u: [-sin(h) * cos(a), -sin(h) * sin(a), cos(h)] };
     S = max(W, H) / (4 * tan(view.fov * D / 4));
   }
   function pt(h) {
@@ -236,6 +239,7 @@
     }
     paintRocks(labels, zoom); if (L.sat) paintSats(labels, zoom);
     ground(); compass();
+    if (aim) pointer();
     for (const l of labels) text(...l);
     if (L.cons && dark > .3) for (const c of cons) { if (c.rank > (zoom < 1.2 ? 2 : 3)) continue; const p = pt(horiz(c)); if (on(p, 0)) { text(c.label, p[0], p[1], '#94a7cc', 14); picks.push([p, c, 0]); } }
 
@@ -279,14 +283,30 @@
     else { if (o.type !== 'gc' && o.type !== 'pn') g.setLineDash([2.5, 2.5]); g.arc(...p, r, 0, 2 * PI); if (o.type === 'gc') { g.moveTo(p[0] - 5, p[1]); g.lineTo(p[0] + 5, p[1]); g.moveTo(p[0], p[1] - 5); g.lineTo(p[0], p[1] + 5); } }
     g.stroke(); g.setLineDash([]); return min(r, 60);
   }
+  function pointer() { // arrow towards what you searched for
+    const h = sel ? sel.kind === 'sat' && !satOk(sel) || sel.kind === 'small' && !rockOk(sel) ? null : horiz(sel) : guide; if (!h) return; const p = pt(h);
+    if (on(p, -20) && p[1] > 110) { if (!sel) guide = null; return; }
+    const x = dot(h, F.r), y = -dot(h, F.u), a = Math.atan2(y, x), d = Math.round(Math.acos(max(-1, min(1, dot(h, F.c)))) / D), R = min(W * .3, max(40, (CY - 120) * .6), 170), q = [W / 2 + R * cos(a), CY + R * sin(a)];
+    g.save(); g.translate(...q); g.rotate(a); g.fillStyle = '#e2b463'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -11); g.lineTo(-3, 0); g.lineTo(-8, 11); g.fill(); g.restore();
+    text(`${sel ? sel.label : 'North'}, ${d}° away`, W / 2, CY + 5, '#e2b463', 15, true);
+  }
   const equatorial = h => { const v = [0, 1, 2].map(i => M[0][i] * h[0] + M[1][i] * h[1] + M[2][i] * h[2]); return [(Math.atan2(v[1], v[0]) / D + 360) % 360, Math.asin(max(-1, min(1, v[2]))) / D]; };
+  function haloes(labels, q) { // light effects around the Sun: a cross, or sun dogs
+    const [alt, az] = altaz(B.sun.h), p = pt(B.sun.h); if (alt < -1 || Math.abs(time() - visit.at) > 432e5 || !p) return;
+    const at = (da, dh) => { const h = (alt + dh) * D, a = az * D + da * D / max(.2, cos(alt * D)); return [cos(h) * cos(a), cos(h) * sin(a), sin(h)]; }, line = f => Array.from({ length: 41 }, (_, i) => f(i / 20 - 1));
+    const s = B.sun.h, e1 = Astro.unit([-s[1], s[0], 0]), e2 = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], ring = arc(90, k => [0, 1, 2].map(i => s[i] * cos(22 * D) + sin(22 * D) * (e1[i] * cos(k * 2 * PI) + e2[i] * sin(k * 2 * PI))));
+    g.lineCap = 'round'; for (const [w, a] of [[14, '22'], [7, '44'], [2.5, 'aa']]) { g.lineWidth = w; g.strokeStyle = '#fff3cf' + a; if (q.halo === 'cross') { curve(line(k => at(0, 14 * k + 3))); curve(line(k => at(11 * k, 5))); } else if (w > 7) { g.lineWidth = 5; curve(ring); } } g.lineCap = 'butt';
+    if (q.halo === 'dogs') for (const d of [-22, 22]) { const c = pt(at(d, 0)); if (!c) continue; const f = g.createRadialGradient(...c, 0, ...c, 26); f.addColorStop(0, '#fffbe8'); f.addColorStop(.3, '#ffe49ad0'); f.addColorStop(1, '#ffb86b00'); g.fillStyle = f; g.beginPath(); g.arc(...c, 26, 0, 2 * PI); g.fill(); }
+    const t = pt(at(0, q.halo === 'cross' ? -15 : 11)); if (t) labels.unshift([`${q.name} (artist's impression)`, t[0], t[1], '#fff3cf', 14]);
+  }
   function guest(labels) { // a recorded comet or new star, at the star group the record names
-    const q = visit.guest, h = mul(M, vec(q.ra, q.dec)), p = pt(h); if (!on(p, 80)) return;
+    const q = visit.guest; if (q.halo) return haloes(labels, q); if (q.brief && Math.abs(time() - visit.at) > 1296e5) return; // comets move on after a day or two
+    const h = mul(M, vec(q.ra, q.dec)), p = pt(h); if (!on(p, 80)) return;
     const s = B.sun.h, k = dot(s, h), away = pt(Astro.unit(h.map((x, i) => x - .05 * (s[i] - k * x)))), a = away ? Math.atan2(away[1] - p[1], away[0] - p[0]) : 0;
     g.save(); g.translate(...p); g.rotate(a);
     if (q.tail) { const f = g.createLinearGradient(0, 0, 90, 0); f.addColorStop(0, '#dfeaffb0'); f.addColorStop(1, '#dfeaff00'); g.fillStyle = f; g.beginPath(); g.moveTo(0, -4); g.lineTo(90, -17); g.lineTo(90, 17); g.lineTo(0, 4); g.fill(); }
     const c = g.createRadialGradient(0, 0, 0, 0, 0, 18); c.addColorStop(0, '#ffffff'); c.addColorStop(.25, '#dfeaffc0'); c.addColorStop(1, '#dfeaff00'); g.fillStyle = c; g.beginPath(); g.arc(0, 0, 18, 0, 2 * PI); g.fill(); g.restore();
-    labels.unshift([`${q.name} (approximate)`, p[0], p[1] + 34, '#dfeaff', 14]);
+    labels.unshift([q.exact ? q.name : `${q.name} (approximate)`, p[0], p[1] + 34, '#dfeaff', 14]);
   }
   function moon(p, r, b) {
     // lit side faces the Sun along the great circle joining them
@@ -302,12 +322,15 @@
   }
   function ground() {
     // the horizon is a circle in this projection; objects under it stay faintly visible
-    const a = view.alt; g.fillStyle = '#19170ff0'; g.strokeStyle = '#7d6a45'; g.lineWidth = 1.5; g.beginPath();
-    if (Math.abs(a) < .2) { g.rect(-5, CY, W + 10, H); g.fill(); g.stroke(); return; }
-    const cy = CY - 2 * S / tan(a * D), r = 2 * S / Math.abs(sin(a * D));
-    g.arc(W / 2, cy, r, 0, 2 * PI);
-    if (a > 0) { g.rect(-5, -5, W + 10, H + 10); g.fill('evenodd'); g.beginPath(); g.arc(W / 2, cy, r, 0, 2 * PI); } else g.fill();
-    g.stroke();
+    const a = Math.asin(max(-1, min(1, F.c[2]))) / D, big = 2 * (W + H); g.save(); g.translate(W / 2, CY); g.rotate(Math.atan2(F.r[2], F.u[2])); // level with the real ground even when the phone is tilted
+    g.fillStyle = '#19170ff0'; g.strokeStyle = '#7d6a45'; g.lineWidth = 1.5; g.beginPath();
+    if (Math.abs(a) < .2) { g.rect(-big, 0, 2 * big, big); g.fill(); g.stroke(); }
+    else {
+      const cy = -2 * S / tan(a * D), r = 2 * S / Math.abs(sin(a * D)); g.arc(0, cy, r, 0, 2 * PI);
+      if (a > 0) { g.rect(-big, -big, 2 * big, 2 * big); g.fill('evenodd'); g.beginPath(); g.arc(0, cy, r, 0, 2 * PI); } else g.fill();
+      g.stroke();
+    }
+    g.restore();
   }
   function compass() {
     ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].forEach((n, i) => { const z = i * 45 * D, p = pt([cos(z), sin(z), 0]); if (on(p)) text(n, p[0], p[1] + 22, i % 2 ? '#b3a17a' : '#e2b463', i % 2 ? 14 : 19, true); });
@@ -404,9 +427,9 @@
 
   // ---- looking around ----
   const clampView = () => { view.az = (view.az % 360 + 360) % 360; view.alt = max(-89, min(89.9, view.alt)); view.fov = max(5, min(150, view.fov)); };
-  let fly = 0;
+  let fly = 0, guide = null;
   function lookAt(h, fov = view.fov) {
-    follow = false;
+    follow = false; if (aim) { guide = sel ? null : h; return draw(); } // while pointing the phone, an arrow shows the way instead
     let [alt, az] = altaz(h); const from = { ...view }, dz = ((az - from.az + 540) % 360) - 180, t0 = performance.now(), id = ++fly, track = sel?.kind === 'sat' && time_ok();
     const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
     const step = t => { if (id !== fly) return; const k = ms ? min(1, max(0, (t - t0) / ms)) : 1, e = k * k * (3 - 2 * k); view.az = from.az + dz * e; view.alt = from.alt + (alt - from.alt) * e; view.fov = from.fov + (fov - from.fov) * e; clampView(); draw(); if (k < 1) requestAnimationFrame(step); else if (track) { follow = true; tick(); } };
@@ -420,10 +443,10 @@
   }
   setInterval(tick, 200); setInterval(() => { if (sel?.kind === 'sat' && !document.hidden) details(); }, 1000);
   function hush() { $('toast').hidden = true; toastFor = ''; }
-  function select(o, go) { sel = o; if (o) hush(); if (o) { plan(false); past(false); $('story').hidden = true; if (o.kind === 'small') o.now = Astro.small(o, time(), SKY.planets); } details(); draw(); if (o && go) lookAt(horiz(o), min(view.fov, 60)); }
+  function select(o, go) { sel = o; guide = null; if (o) hush(); if (o) { plan(false); past(false); $('story').hidden = true; if (o.kind === 'small') o.now = Astro.small(o, time(), SKY.planets); } details(); draw(); if (o && go) lookAt(horiz(o), min(view.fov, 60)); }
 
   const ptr = new Map(); let moved = 0, pinch = 0;
-  const pan = (dx, dy) => { const k = view.fov / max(W, H); view.az -= dx * k / max(.25, cos(view.alt * D)); view.alt += dy * k; clampView(); draw(); };
+  const pan = (dx, dy) => { const k = view.fov / max(W, H); if (aim) { aim.trim -= dx * k / max(.25, cos(view.alt * D)); return; } view.az -= dx * k / max(.25, cos(view.alt * D)); view.alt += dy * k; clampView(); draw(); };
   cv.addEventListener('pointerdown', e => { fly++; follow = false; cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) moved = 0; else { moved = 99; pinch = 0; } $('hits').hidden = true; });
   cv.addEventListener('pointermove', e => {
     const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
@@ -503,10 +526,47 @@
   };
   function red(v) { redOn = v; draw(); $('redlight').hidden = !v; document.documentElement.classList.toggle('red', v); store.set('red', v); }
 
+  // ---- pointing the phone ----
+  const wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
+  function sensed(e) {
+    if (!aim || e.alpha == null || e.beta == null || e.gamma == null) return;
+    const exact = e.type === 'deviceorientationabsolute' || e.absolute === true; if (aim.exact && !exact) return;
+    const turnBy = (screen.orientation?.angle ?? globalThis.orientation ?? 0), p = Motion.pose(e.alpha, e.beta, e.gamma, turnBy), head = Math.atan2(p.top[1], p.top[0]) / D;
+    if (exact && !aim.exact) { aim.exact = true; aim.yaw = 0; aim.north = true; }
+    // iPhone: its compass is only trustworthy here while the screen faces up, so north is learned then and kept while you point at the sky
+    const h = e.webkitCompassHeading;
+    if (!exact && h != null && h >= 0 && !(e.webkitCompassAccuracy < 0) && !turnBy && p.face[2] > .2 && hypot(p.top[0], p.top[1]) > .5) { const off = wrap(h - head); aim.yaw = aim.north ? aim.yaw + wrap(off - aim.yaw) * .03 : off; if (!aim.north) { aim.north = true; aim.told && hush(); } }
+    if (aim.yaw == null) aim.yaw = wrap(view.az - Math.atan2(p.c[1], p.c[0]) / D - aim.decl); // no compass yet: carry on from the current view
+    aim.want = p; if (!aim.moving) { aim.moving = true; aim.last = 0; requestAnimationFrame(glide); }
+  }
+  function glide(t) { // smooths out hand shake, but keeps up with quick turns
+    if (!aim) return; const dt = min(.1, aim.last ? (t - aim.last) / 1000 : .016), by = aim.yaw + aim.decl + aim.trim, c = Motion.turn(aim.want.c, by), u = Motion.turn(aim.want.u, by); aim.last = t;
+    const gap = aim.c ? hypot(...c.map((x, i) => x - aim.c[i])) + hypot(...u.map((x, i) => x - aim.u[i])) : 9, k = gap > 3 ? 1 : 1 - Math.exp(-dt * (5 + 60 * min(.4, gap)));
+    if (gap < .0004) { aim.moving = false; return; }
+    aim.c = aim.c ? Astro.unit(aim.c.map((x, i) => x + (c[i] - x) * k)) : c; const q = aim.c ? u.map((x, i) => aim.u ? aim.u[i] + (x - aim.u[i]) * k : x) : u, m = dot(q, aim.c); aim.u = Astro.unit(q.map((x, i) => x - m * aim.c[i]));
+    [view.alt, view.az] = altaz(aim.c); clampView(); draw(); requestAnimationFrame(glide);
+  }
+  async function awake() { try { const l = await navigator.wakeLock?.request('screen'); if (!aim) l?.release(); else aim.lock = l; } catch { /* the screen may dim, nothing else changes */ } }
+  function aimOff(msg) {
+    if (!aim) return; aim.lock?.release().catch(() => {}); aim = guide = null; removeEventListener('deviceorientationabsolute', sensed); removeEventListener('deviceorientation', sensed);
+    store.set('aim', false); glow(); draw(); if (msg) toast('aim', msg);
+  }
+  async function aimOn(say) {
+    const E = globalThis.DeviceOrientationEvent, here = visit ? home : place; if (!E) return toast('aim', "This device can't sense how it's being held");
+    if (say && E.requestPermission) { let ok = ''; try { ok = await E.requestPermission(); } catch { /* treated as no */ } if (ok !== 'granted') return toast('aim', 'Motion is blocked. Close the app fully, reopen it, and choose Allow.'); }
+    if (aim) return; fly++; follow = false; const me = aim = { trim: 0, decl: Motion.declination(here.lat, here.lon, Date.now()) };
+    addEventListener('deviceorientationabsolute', sensed); addEventListener('deviceorientation', sensed); store.set('aim', true); glow(); awake();
+    if (say) toast('aim', 'Point the phone at the sky. If it looks off, drag to line it up.');
+    setTimeout(() => {
+      if (aim !== me) return; if (!me.want) return aimOff(say && "This device can't sense how it's being held");
+      if (!me.north) { me.told = true; toast('aim', "Can't find north yet. Hold the phone flat for a moment, or drag the sky to line it up."); }
+    }, 2500);
+  }
+
   let toastFor = '', toastEnd = 0;
   function toast(key, msg) { toastFor = key; $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastEnd); toastEnd = setTimeout(() => { $('toast').hidden = true; toastFor = ''; }, 4000); }
   const LB = {}, HIDDEN = ['lines', 'cons', 'stars', 'mw', 'deep', 'sat']; // what "Only rocks" hides
-  const lit = k => k === 'red' ? !$('redlight').hidden : !!show[k] && !(show.solo && HIDDEN.includes(k));
+  const lit = k => k === 'aim' ? !!aim : k === 'red' ? !$('redlight').hidden : !!show[k] && !(show.solo && HIDDEN.includes(k));
   function glow() { for (const k in LB) LB[k].setAttribute('aria-pressed', lit(k)); }
   function setLayer(k, v, say) {
     const L = LAYERS.find(l => l[0] === k);
@@ -523,10 +583,11 @@
   }
   for (const [k, cap, svg, about] of LAYERS) {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'c-' + k; b.title = about; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`; b.append(cap);
-    b.onclick = () => setLayer(k, !lit(k), true); LB[k] = b; $('bar').append(b);
+    b.onclick = () => k !== 'aim' ? setLayer(k, !lit(k), true) : aim ? aimOff('Drag to look around') : aimOn(true); LB[k] = b; $('bar').append(b);
   }
   $('bar').addEventListener('wheel', e => { if (!e.deltaX) { $('bar').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   setLayer('red', !!store.get('red'));
+  if (store.get('aim') && !('webkitCompassHeading' in (globalThis.DeviceOrientationEvent?.prototype || {}))) setTimeout(aimOn, 0); // iPhone needs a fresh tap each time
   const dlg = $('dlg');
   // ---- history ----
   const HP = HISTORY.places;
@@ -534,8 +595,9 @@
   function leave() { if (!visit) return; visit = null; place = home; follow = false; $('story').hidden = true; if (sel) select(null); }
   function travel(v, ms) { past(false); if (sel) select(null); visit = v; place = v.place; offset = ms - Date.now(); refresh(); }
   function visitEvent(e) {
+    aimOff(); // bookmarks bring the view to the event
     const [name, lat, lon] = HP[e.p], ms = toMs(...e.at, lon);
-    travel({ name, place: { lat, lon }, solar: true, guest: e.guest }, ms);
+    travel({ name, place: { lat, lon }, solar: true, guest: e.guest, at: ms }, ms);
     const at = e.look.map(k => k === 'guest' ? mul(M, vec(e.guest.ra, e.guest.dec)) : B[k].h), aim = Astro.unit([0, 1, 2].map(i => at.reduce((s, h) => s + h[i], 0)));
     if (e.lift) aim[2] = sin(e.lift * D) * hypot(aim[0], aim[1]) / cos(e.lift * D);
     $('s-title').textContent = e.title; $('s-when').textContent = `${oldDate(ms)}, seen from ${name}`; $('s-note').textContent = e.note; $('story').hidden = false; $('story').scrollTop = 0;
@@ -606,7 +668,7 @@
   if (place.lat < 0) view.az = 0;
   compute(); size(); refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); satUpdate(); locate(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (aim) awake(); refresh(); satUpdate(); locate(); } });
   addEventListener('online', () => { satTry = 0; satUpdate(); }); setInterval(satUpdate, 36e5); satUpdate(); locate();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline copy not saved:', e));
 })();
