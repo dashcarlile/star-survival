@@ -46,6 +46,8 @@ dialog::backdrop{background:#060a12b3}
 dialog p{margin:6px 0 10px}
 .hint{color:var(--soft);font-size:14px}
 a{color:var(--brass)}
+.switch{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:8px;cursor:pointer}
+.switch input{min-height:0;width:20px;height:20px;margin:0;flex:none;accent-color:var(--brass)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .pair input{width:100%}
 #checks{margin-top:8px}
