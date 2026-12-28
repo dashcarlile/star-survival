@@ -447,7 +447,7 @@
 
   const ptr = new Map(); let moved = 0, pinch = 0;
   const pan = (dx, dy) => { const k = view.fov / max(W, H); if (aim) { aim.trim -= dx * k / max(.25, cos(view.alt * D)); return; } view.az -= dx * k / max(.25, cos(view.alt * D)); view.alt += dy * k; clampView(); draw(); };
-  cv.addEventListener('pointerdown', e => { fly++; follow = false; cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) moved = 0; else { moved = 99; pinch = 0; } $('hits').hidden = true; });
+  cv.addEventListener('pointerdown', e => { fly++; follow = false; cv.setPointerCapture(e.pointerId); if (e.isPrimary) ptr.clear(); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) moved = 0; else { moved = 99; pinch = 0; } $('hits').hidden = true; });
   cv.addEventListener('pointermove', e => {
     const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 1) { moved += hypot(dx, dy); if (moved > 5) pan(dx, dy); }
@@ -461,6 +461,7 @@
     if (k) { follow = false; pan(...k); } else if (e.key === '+' || e.key === '=') { view.fov /= 1.2; clampView(); draw(); } else if (e.key === '-') { view.fov *= 1.2; clampView(); draw(); } else if (e.key === 'Escape') select(null); else return; e.preventDefault();
   });
   function tap(x, y) {
+    $('q').blur(); wake();
     let best = null, score = 26;
     for (const [p, o, r] of picks) { const d = hypot(p[0] - x, p[1] - y) - min(r, 14) * 1.5 + (o.kind === 'con' ? 4 : 0); if (d < score) { score = d; best = o; } }
     select(best);
@@ -524,7 +525,7 @@
     if (place.lat > 5) select(polaris, true);          // straight below Polaris is true north
     else { select(null); lookAt([1, 0, .25], 80); }     // Polaris is hidden or too low: face north
   };
-  function red(v) { redOn = v; draw(); $('redlight').hidden = !v; document.documentElement.classList.toggle('red', v); store.set('red', v); }
+  function red(v) { redOn = v; draw(); $('redlight').hidden = !v; document.documentElement.classList.toggle('red', v); document.querySelector('meta[name=theme-color]').content = v ? '#0c0000' : '#0c1321'; store.set('red', v); }
 
   // ---- pointing the phone ----
   const wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
@@ -663,10 +664,31 @@
       e => { err.textContent = e.code === 1 ? 'Location is blocked for this page. Allow it in the browser, or type it in.' : "Couldn't get a location. Try again under open sky, or type it in."; }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 0 });
   };
 
+  // ---- bars fade when unused ----
+  const root = document.documentElement, bars = ['header', 'footer'].map(q => document.querySelector(q)), mouse = matchMedia('(hover:hover)');
+  let idleEnd = 0;
+  function wake() { root.classList.remove('idle'); clearTimeout(idleEnd); idleEnd = setTimeout(rest, 5000); }
+  function rest() {
+    const busy = dlg.open || !$('plan').hidden || !$('past').hidden || document.activeElement === $('q') || bars.some(b => (mouse.matches && b.matches(':hover')) || b.querySelector(':focus-visible'));
+    if (busy) return wake();
+    root.classList.add('idle');
+    if (!store.get('faded')) { store.set('faded', true); toast('idle', 'Tap the sky to bring the buttons back'); }
+  }
+  for (const b of bars) for (const ev of ['pointerdown', 'pointermove', 'click', 'focusin']) b.addEventListener(ev, wake);
+  $('bar').addEventListener('scroll', wake, { passive: true });
+  addEventListener('keydown', wake, true);
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) wake(); });
+
+  // ---- keep the page itself from zooming (if it ever does, let it zoom back out) ----
+  const zoomed = () => (window.visualViewport?.scale || 1) > 1.01;
+  const zoomCheck = () => root.classList.toggle('zoomed', zoomed());
+  window.visualViewport?.addEventListener('resize', zoomCheck); zoomCheck();
+  document.addEventListener('gesturestart', e => { if (!zoomed()) e.preventDefault(); }, { passive: false }); // Safari only
+
   function size() { const d = min(devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight; CY = H / 2; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
   addEventListener('resize', size); { const o = new ResizeObserver(layout); for (const e of ['info', 'story'].map($).concat(document.querySelector('footer'))) o.observe(e); }
   if (place.lat < 0) view.az = 0;
-  compute(); size(); refresh();
+  compute(); size(); refresh(); wake();
   setInterval(() => { if (!document.hidden) refresh(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (aim) awake(); refresh(); satUpdate(); locate(); } });
   addEventListener('online', () => { satTry = 0; satUpdate(); }); setInterval(satUpdate, 36e5); satUpdate(); locate();
