@@ -1,6 +1,8 @@
-// Historical sky bookmarks. Dates use the Julian calendar; y is astronomical (0 = 1 BC, -4 = 5 BC); h is local solar time.
+// Historical sky bookmarks. Dates use the Julian calendar before 15 Oct 1582, the modern one after; y is astronomical (0 = 1 BC, -4 = 5 BC); h is local solar time.
 globalThis.HISTORY = (() => {
-  const P = { beth: ['Bethlehem', 31.70, 35.21], jeru: ['Jerusalem', 31.78, 35.23], chang: ["Chang'an, China", 34.31, 108.86], luo: ['Luoyang, China', 34.73, 112.62] };
+  const P = { beth: ['Bethlehem', 31.70, 35.21], jeru: ['Jerusalem', 31.78, 35.23], chang: ["Chang'an, China", 34.31, 108.86], luo: ['Luoyang, China', 34.73, 112.62],
+    halys: ['the Halys River, Turkey', 39.6, 34], syra: ['Syracuse, Sicily', 37.07, 15.28], gaug: ['Gaugamela, Iraq', 36.36, 43.25], pydna: ['Pydna, Greece', 40.37, 22.57], rome: ['Rome', 41.90, 12.48], chal: ['Châlons, France', 48.96, 4.36], lond: ['London', 51.51, -.13], cons: ['Constantinople', 41.01, 28.98],
+    belg: ['Belgrade', 44.82, 20.46], mort: ["Mortimer's Cross, England", 52.32, -2.87], mosc: ['Moscow', 55.75, 37.62], isan: ['Isandlwana, South Africa', -28.36, 30.65], kaif: ['Kaifeng, China', 34.80, 114.31], jama: ['Jamaica', 18.43, -77.2] };
   const list = [
     { group: 'Around the birth', title: 'Jupiter meets Saturn', p: 'beth', at: [-6, 9, 30, 21], look: ['jup', 'sat'], fov: 30,
       note: 'The two planets drew close three times in 7 BC, about 1° apart in Pisces. Kepler was among those who linked this to the birth. They stayed two separate points of light.' },
@@ -21,7 +23,37 @@ globalThis.HISTORY = (() => {
     { group: 'Around the crucifixion and resurrection', title: 'Eclipsed Moon, AD 33', p: 'jeru', at: [33, 4, 3, 18.4], look: ['moon'], fov: 9,
       note: 'Friday 3 April AD 33 is the other favored date. The Moon rose over Jerusalem that evening while still leaving Earth\'s shadow. Some connect it to Peter\'s words about the Moon turning to blood. How much an onlooker would have noticed is debated.' },
     { group: 'Around the crucifixion and resurrection', title: 'Sunday dawn, AD 33', p: 'jeru', at: [33, 4, 5, 5], look: ['sun'], fov: 80, lift: 22,
-      note: 'The eastern sky before sunrise on Sunday 5 April AD 33, the resurrection morning if the crucifixion was that Friday. No special sky event is recorded for it, in Judea or in the Chinese records checked for this app.' }
+      note: 'The eastern sky before sunrise on Sunday 5 April AD 33, the resurrection morning if the crucifixion was that Friday. No special sky event is recorded for it, in Judea or in the Chinese records checked for this app.' },
+    { group: 'Battles and empires', title: "The eclipse that stopped a war", p: 'halys', at: [-584, 5, 28, 18.1], look: ['sun'], fov: 12,
+      note: "Herodotus says day turned to night while the Medes and Lydians fought, and both sides laid down their weapons and made peace. The eclipse of 28 May 585 BC is the usual match. The exact battlefield is unknown." },
+    { group: 'Battles and empires', title: "Athens waits at Syracuse", p: 'syra', at: [-412, 8, 27, 21.75], look: ['moon'], fov: 9,
+      note: "The Athenians were about to sail home when the Moon went dark. Their general Nicias waited 27 days on the advice of his priests. Syracuse used the time to attack, and the Athenian force was destroyed." },
+    { group: 'Battles and empires', title: "Alexander's eclipse", p: 'gaug', at: [-330, 9, 20, 21.25], look: ['moon'], fov: 9,
+      note: "The Moon was totally eclipsed eleven days before Alexander the Great beat Persia at Gaugamela, in what is now northern Iraq." },
+    { group: 'Battles and empires', title: "Eve of Pydna", p: 'pydna', at: [-167, 6, 21, 20.5], look: ['moon'], fov: 9,
+      note: "The night before Rome crushed Macedon, the Moon was eclipsed. Plutarch says the Macedonians took it as a sign of their king's fall." },
+    { group: 'Battles and empires', title: "A sword over Jerusalem", p: 'jeru', at: [66, 3, 5, 5.5], look: ['guest'], fov: 60, guest: { name: "Halley's Comet", ra: 299.24, dec: -17.01, tail: 1, brief: 1 },
+      note: "Josephus wrote of a star like a sword that stood over Jerusalem before the city fell to Rome in AD 70. Halley's Comet did pass in early AD 66, the year the revolt began, and is one suggested match. It is drawn where the comet was that morning." },
+    { group: 'Battles and empires', title: "Constantine's cross", p: 'rome', at: [312, 10, 27, 14], look: ['sun'], fov: 145, guest: { name: 'Cross of light', halo: 'cross' },
+      note: "Eusebius wrote that Constantine and his army saw a cross of light above the midday Sun before he won at the Milvian Bridge and took Rome. He later founded Constantinople. Some historians think it was a Sun halo, made by ice crystals, and others doubt it happened. No date or place was recorded, so this is an artist's impression over Rome the day before the battle." },
+    { group: 'Battles and empires', title: "Attila turned back", p: 'chal', at: [451, 6, 22, 2.3], look: ['guest'], fov: 60, guest: { name: "Halley's Comet", ra: 80.74, dec: 38.39, tail: 1, brief: 1 },
+      note: "Halley's Comet hung in the sky around the time Rome and its allies stopped Attila the Hun in Gaul, in about June 451." },
+    { group: 'Battles and empires', title: "The comet before Hastings", p: 'lond', at: [1066, 4, 24, 20.5], look: ['guest'], fov: 60, guest: { name: "Halley's Comet", ra: 100.43, dec: 23.95, tail: 1, brief: 1 },
+      note: "Halley's Comet appeared over England in April 1066 and was feared as a bad omen. King Harold died at Hastings that October. The comet is stitched into the Bayeux Tapestry." },
+    { group: 'Battles and empires', title: "Constantinople, the last week", p: 'cons', at: [1453, 5, 22, 19.6], look: ['moon'], fov: 12,
+      note: "A week before Constantinople fell to the Ottomans on 29 May 1453, the Moon rose over the besieged city already mostly in Earth's shadow. It was said to fulfill a prophecy of the city's end." },
+    { group: 'Battles and empires', title: "Siege of Belgrade", p: 'belg', at: [1456, 6, 23, 21], look: ['guest'], fov: 60, guest: { name: "Halley's Comet", ra: 143.18, dec: 28.48, tail: 1, brief: 1 },
+      note: "Halley's Comet was bright in June 1456, weeks before the Ottoman siege of Belgrade, which failed that July. A popular tale says the Pope excommunicated the comet, but it was made up later." },
+    { group: 'Battles and empires', title: "Three suns at dawn", p: 'mort', at: [1461, 2, 2, 8.6], look: ['sun'], fov: 145, guest: { name: 'Three suns', halo: 'dogs' },
+      note: "Before the Battle of Mortimer's Cross, Edward of York's army saw three suns rise. Ice crystals in cold air cause this, and it is called a sun dog. Edward called it a good omen, won, and was king within weeks. Some accounts say 3 February." },
+    { group: 'Battles and empires', title: "Napoleon's comet", p: 'mosc', at: [1811, 10, 15, 19.5], look: ['guest'], fov: 60, guest: { name: 'Great Comet of 1811', ra: 237.73, dec: 44.77, tail: 1, brief: 1 },
+      note: "The Great Comet of 1811 could be seen without a telescope for about 260 days. People later took it as a warning of Napoleon's invasion of Russia in 1812." },
+    { group: 'Battles and empires', title: "Eclipse at Isandlwana", p: 'isan', at: [1879, 1, 22, 14.7], look: ['sun'], fov: 12,
+      note: "The Sun was mostly covered at about 2:30 in the afternoon, during the battle where a Zulu army defeated the British in South Africa." },
+    { group: 'Other famous skies', title: "China's guest star", p: 'kaif', at: [1054, 7, 5, 3.6], look: ['guest', 'moon'], fov: 40, guest: { name: 'Guest star', ra: 83.63, dec: 22.01, exact: 1 },
+      note: "Chinese astronomers recorded a new star in July 1054, bright enough to see by day for 23 days. It was a star exploding. What's left of it is the Crab Nebula, and that is where it is drawn." },
+    { group: 'Other famous skies', title: "Columbus's bluff", p: 'jama', at: [1504, 2, 29, 19.5], look: ['moon'], fov: 9,
+      note: "Stranded in Jamaica and running out of food, Columbus used an almanac to predict this eclipse. He told the islanders that God would darken the Moon, and they agreed to keep feeding his crew." },
   ];
   return { places: P, list };
 })();
