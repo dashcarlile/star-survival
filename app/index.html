@@ -23,8 +23,8 @@
     <ul id="hits" hidden></ul>
   </div>
   <button id="tonight" aria-expanded="false">Tonight</button>
-  <button id="layers" aria-expanded="false">Layers</button>
-  <button id="red" aria-pressed="false">Red light</button>
+  <button id="hist" aria-expanded="false">History</button>
+  <button id="pole">Find north</button>
   <button id="setup">Settings</button>
 </header>
 
@@ -37,11 +37,33 @@
   <button id="i-pass" hidden>Show next pass</button>
 </section>
 
-<section id="lay" hidden aria-label="Layers">
-  <button id="lay-close" aria-label="Close layers">&times;</button>
-  <h1>Layers</h1>
-  <div id="checks"></div>
-  <p id="sat-note" class="hint" aria-live="polite" hidden></p>
+<section id="past" hidden aria-label="History">
+  <button id="past-close" aria-label="Close history">&times;</button>
+  <h1>Skies of the past</h1>
+  <p class="hint">Tap one to go to that place and night.</p>
+  <div id="past-list"></div>
+  <h2>Any date</h2>
+  <form id="past-form">
+    <div class="when">
+      <label>Year <input id="d-y" type="number" min="1" max="3000" step="1" inputmode="numeric" required></label>
+      <label>Era <select id="d-e"><option value="bc">BC</option><option value="ad" selected>AD</option></select></label>
+      <label>Month <select id="d-m"></select></label>
+      <label>Day <input id="d-d" type="number" min="1" max="31" step="1" inputmode="numeric" required></label>
+      <label>Hour <select id="d-h"></select></label>
+      <label>Place <select id="d-p"></select></label>
+    </div>
+    <p id="d-err" role="alert"></p>
+    <button class="main">Go there</button>
+  </form>
+  <p class="hint">Works from 3000 BC to AD 3000. Dates before October 1582 use the old Julian calendar, as historians do. Most stars are where they were then; a few fast ones, like Arcturus, are up to about 1° off by the time of Christ.</p>
+</section>
+
+<section id="story" hidden aria-live="polite">
+  <button id="story-close" aria-label="Close story">&times;</button>
+  <h1 id="s-title"></h1>
+  <p id="s-when"></p>
+  <p id="s-note"></p>
+  <button id="s-back" class="main">Back to today</button>
 </section>
 
 <section id="plan" hidden aria-label="Tonight">
@@ -54,14 +76,14 @@
 
 <footer>
   <div class="status"><strong id="when"></strong><span id="cond"></span><span id="where"></span></div>
-  <div class="row">
+  <div class="row steps">
     <button data-step="-86400000">&minus;1 day</button>
     <button data-step="-3600000">&minus;1 hr</button>
     <button id="now" aria-pressed="true">Now</button>
     <button data-step="3600000">+1 hr</button>
     <button data-step="86400000">+1 day</button>
-    <button id="pole">Find north</button>
   </div>
+  <div id="bar" role="toolbar" aria-label="Show or hide"></div>
 </footer>
 
 <dialog id="dlg">
@@ -76,15 +98,17 @@
       <label>Longitude <input id="lon" type="number" step="any" min="-180" max="180"></label>
     </div>
     <p class="hint">South and west are negative. Typing a location turns automatic updates off. Your location is saved on this device only.</p>
-    <p class="hint">Star data: d3-celestial &copy; 2015 Olaf Frohn, <a href="LICENSE-star-data.txt">BSD license</a>. Satellite orbits: <a href="https://celestrak.org" rel="noreferrer">CelesTrak</a>.</p>
+    <p class="hint">Star data: d3-celestial &copy; 2015 Olaf Frohn, <a href="LICENSE-star-data.txt">BSD license</a>. Satellite orbits: <a href="https://celestrak.org" rel="noreferrer">CelesTrak</a>. Star types and distances: Hipparcos, ESA. Planets of other stars: NASA Exoplanet Archive. Asteroids and comets: NASA/JPL.</p>
     <p id="loc-err" role="alert"></p>
     <div class="row end"><button value="cancel" formnovalidate>Cancel</button><button id="save" value="save" class="main">Save</button></div>
   </form>
 </dialog>
+<div id="toast" role="status" hidden></div>
 <div id="redlight" hidden></div>
 <script src="data.js"></script>
 <script src="astro.js"></script>
 <script src="sats.js"></script>
+<script src="history.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

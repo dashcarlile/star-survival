@@ -5,6 +5,9 @@ Offline star chart, for Android and iPhone. This app is only the star chart.
 - `app/` is the whole app. It uses no network after the first load.
 - The Satellites layer is the one exception: when switched on, it downloads orbit data from CelesTrak (at most every 6 hours) and keeps a copy for offline use.
 - `tools/build-data.mjs` rebuilds `app/data.js` and the icons from `data-source/`.
+- `app/history.js` holds the History bookmarks (sky events around 7 BC to AD 33, in China and Judea).
+- `tools/fetch-facts.mjs` refreshes star types, known planets, asteroids and comets (needs internet). Run it once or twice a year, then `tools/build-data.mjs`, or new comets won't appear.
+- `tools/check-small.mjs` compares asteroids and comets with NASA, `tools/check-ancient.mjs` the ancient dates.
 - `tools/check-stars.mjs` compares star positions with the Hipparcos catalogue (needs internet).
 - `tools/check-astro.mjs` compares sky positions with NASA JPL Horizons (needs internet).
 
@@ -14,4 +17,4 @@ After changing any file in `app/`, raise the version number in `app/sw.js`, or d
 
 `tools/check-sats.mjs` tests the satellite math against the published SGP4 case and NASA.
 
-Satellite orbits: CelesTrak. Star data: d3-celestial (c) 2015 Olaf Frohn, BSD-3-Clause (`app/LICENSE-star-data.txt`).
+Star types and distances: Hipparcos (ESA 1997). Planets of other stars: NASA Exoplanet Archive. Asteroids and comets: NASA/JPL Small-Body Database. Satellite orbits: CelesTrak. Star data: d3-celestial (c) 2015 Olaf Frohn, BSD-3-Clause (`app/LICENSE-star-data.txt`).
