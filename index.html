@@ -53,7 +53,7 @@
 </section>
 
 <footer>
-  <div class="status"><strong id="when"></strong><span id="cond"></span></div>
+  <div class="status"><strong id="when"></strong><span id="cond"></span><span id="where"></span></div>
   <div class="row">
     <button data-step="-86400000">&minus;1 day</button>
     <button data-step="-3600000">&minus;1 hr</button>
@@ -70,11 +70,12 @@
     <h2>Your location</h2>
     <p id="loc-note"></p>
     <button type="button" id="gps">Use this device's location</button>
+    <label class="switch"><input id="auto" type="checkbox"> Update my location when I open the app</label>
     <div class="pair">
       <label>Latitude <input id="lat" type="number" step="any" min="-90" max="90"></label>
       <label>Longitude <input id="lon" type="number" step="any" min="-180" max="180"></label>
     </div>
-    <p class="hint">South and west are negative. Your location is saved on this device only.</p>
+    <p class="hint">South and west are negative. Typing a location turns automatic updates off. Your location is saved on this device only.</p>
     <p class="hint">Star data: d3-celestial &copy; 2015 Olaf Frohn, <a href="LICENSE-star-data.txt">BSD license</a>. Satellite orbits: <a href="https://celestrak.org" rel="noreferrer">CelesTrak</a>.</p>
     <p id="loc-err" role="alert"></p>
     <div class="row end"><button value="cancel" formnovalidate>Cancel</button><button id="save" value="save" class="main">Save</button></div>

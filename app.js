@@ -258,10 +258,13 @@
     const n = a < 7 || a > 353 ? 'New moon' : a < 83 ? 'Waxing crescent' : a < 97 ? 'First quarter' : a < 173 ? 'Waxing gibbous' : a < 187 ? 'Full moon' : a < 263 ? 'Waning gibbous' : a < 277 ? 'Last quarter' : 'Waning crescent';
     return `${n}, ${p}% lit`;
   }
+  const deg = (x, p, n) => `${Math.abs(x).toFixed(2)}° ${x < 0 ? n : p}`;
+  let locFrom = '';
   function status() {
     const t = time(), s = altaz(B.sun.h)[0];
     $('when').textContent = new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
     $('cond').textContent = (s > -.8 ? (show.air ? 'Daytime. To see the stars, turn off Atmosphere in Layers' : "Daytime: the stars are up there, but too faint to see outside") : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough ? '. Location is a guess: set yours in Settings' : '');
+    $('where').textContent = place.rough ? '' : `${deg(place.lat, 'N', 'S')}, ${deg(place.lon, 'E', 'W')}${locFrom === 'gps' ? ' (from this device)' : ''}`;
     $('cond').classList.toggle('day', s > -.8);
     $('now').setAttribute('aria-pressed', offset === null);
   }
@@ -410,23 +413,45 @@
   function layers(open) { $('lay').hidden = !open; $('layers').setAttribute('aria-expanded', open); if (open) { plan(false); if (sel) select(null); satNote(); } }
   $('layers').onclick = () => layers($('lay').hidden); $('lay-close').onclick = () => layers(false);
   const dlg = $('dlg');
+  // ---- automatic location ----
+  let auto = store.get('auto') ?? true, locSeq = 0, locTry = 0, opened = [], fix = null;
+  const where = opt => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, opt));
+  async function locate(asked) {
+    if (!auto || !navigator.geolocation || (!asked && locTry && Date.now() - locTry < 18e5)) return;
+    if (!asked) { // never bring up a permission request the user hasn't already said yes to
+      let state = ''; try { state = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch {}
+      if (state === 'denied' || (state !== 'granted' && !store.get('gpsOk'))) return;
+    }
+    locTry = Date.now(); const id = ++locSeq; let p;
+    try { p = await where({ enableHighAccuracy: false, timeout: 15000, maximumAge: 3e5 }); }
+    catch (e) { if (e.code === 1) return; try { p = await where({ enableHighAccuracy: true, timeout: 9e4, maximumAge: 3e5 }); } catch { return; } } // no network: use GPS itself
+    if (id !== locSeq || !auto) return; // the user changed it meanwhile
+    const lat = p.coords.latitude, lon = p.coords.longitude; store.set('gpsOk', true); locFrom = 'gps';
+    if (place.rough || Math.abs(lat - place.lat) > .01 || Math.abs(lon - place.lon) > .01) { place = { lat, lon }; store.set('place', place); }
+    refresh(); plan(!$('plan').hidden);
+  }
+  for (const k of ['lat', 'lon']) $(k).addEventListener('input', () => { $('auto').checked = false; fix = null; });
+
   $('setup').onclick = () => {
-    $('lat').value = +place.lat.toFixed(4); $('lon').value = +place.lon.toFixed(4); $('loc-err').textContent = '';
+    $('lat').value = +place.lat.toFixed(4); $('lon').value = +place.lon.toFixed(4); $('loc-err').textContent = ''; $('auto').checked = auto; opened = [$('lat').value, $('lon').value]; fix = null;
     $('loc-note').textContent = place.rough ? "This is a rough guess from your time zone. Set your real location so the sky lines up." : 'The sky is drawn for this spot.';
     dlg.showModal();
   };
   dlg.addEventListener('close', () => {
     if (dlg.returnValue === 'save') {
       const lat = $('lat').valueAsNumber, lon = $('lon').valueAsNumber;
-      if (Number.isFinite(lat) && Number.isFinite(lon) && (!place.rough || lat !== +place.lat.toFixed(4) || lon !== +place.lon.toFixed(4))) { place = { lat, lon }; store.set('place', place); }
+      const changed = $('lat').value !== opened[0] || $('lon').value !== opened[1], was = auto;
+      auto = $('auto').checked; store.set('auto', auto);
+      if (changed && Number.isFinite(lat) && Number.isFinite(lon)) { locSeq++; place = { lat, lon }; store.set('place', place); locFrom = fix ? 'gps' : ''; if (fix) locTry = Date.now(); }
+      else if (auto && !was) locate(true);
     }
     dlg.returnValue = ''; refresh(); plan(!$('plan').hidden);
   });
   $('gps').onclick = () => {
     const err = $('loc-err'); if (!navigator.geolocation) { err.textContent = "This browser can't read your location. Type it in instead."; return; }
     err.textContent = 'Finding your location…';
-    navigator.geolocation.getCurrentPosition(p => { $('lat').value = p.coords.latitude.toFixed(4); $('lon').value = p.coords.longitude.toFixed(4); err.textContent = 'Location found. Press Save to use it.'; },
-      e => { err.textContent = e.code === 1 ? 'Location is blocked for this page. Allow it in the browser, or type it in.' : "Couldn't get a location. Try again under open sky, or type it in."; }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 600000 });
+    navigator.geolocation.getCurrentPosition(p => { $('lat').value = p.coords.latitude.toFixed(4); $('lon').value = p.coords.longitude.toFixed(4); fix = p; $('auto').checked = true; store.set('gpsOk', true); err.textContent = 'Location found. Press Save to use it.'; },
+      e => { err.textContent = e.code === 1 ? 'Location is blocked for this page. Allow it in the browser, or type it in.' : "Couldn't get a location. Try again under open sky, or type it in."; }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 0 });
   };
 
   function size() { const d = min(devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); }
@@ -434,7 +459,7 @@
   if (place.lat < 0) view.az = 0;
   compute(); size(); refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); satUpdate(); } });
-  addEventListener('online', () => { satTry = 0; satUpdate(); }); setInterval(satUpdate, 36e5); satUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); satUpdate(); locate(); } });
+  addEventListener('online', () => { satTry = 0; satUpdate(); }); setInterval(satUpdate, 36e5); satUpdate(); locate();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline copy not saved:', e));
 })();
