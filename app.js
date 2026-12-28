@@ -19,10 +19,10 @@
     ['ast', 'Asteroids', '<path d="m8 4 6-1 5 4 2 6-4 6-7 2-6-4-1-7z"/><circle cx="10" cy="10" r="1.800"/><circle cx="15" cy="14" r="1.200"/>', 'Asteroids and dwarf planets'],
     ['com', 'Comets', '<circle cx="7.500" cy="16.500" r="3.500"/><path d="M9 12 19 3M12 15l9-6M11 13.500 21 4"/>', 'Comets near the Sun around now'],
     ['solo', 'Only rocks', '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/>', 'Only asteroids, comets and planets'],
-    ['air', 'Daylight', '<circle cx="12" cy="13" r="4"/><path d="M12 4v2M4 13h2M18 13h2M6.300 7.300l1.400 1.400M17.700 7.300l-1.400 1.400M3 20h18"/>', 'Realistic sky: daylight and twilight hide the stars'],
     ['coord', 'Sky grid', '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.500 9h17M3.500 15h17"/>', "The celestial sphere's coordinates, and the Sun's yearly path"],
     ['grid', 'Bearings', '<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>', 'Compass direction and height above the horizon'],
-    ['red', 'Red light', '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>', 'Protects your night vision']
+    ['red', 'Red light', '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>', 'Protects your night vision'],
+    ['air', 'Daylight', '<circle cx="12" cy="13" r="4"/><path d="M12 4v2M4 13h2M18 13h2M6.300 7.300l1.400 1.400M17.700 7.300l-1.400 1.400M3 20h18"/>', 'Realistic sky: daylight and twilight hide the stars']
   ];
   const saved = store.get('show'); if (saved && saved.v !== 2) delete saved.air; // older saves pick up the current default
   const show = { lines: true, cons: true, stars: true, mw: true, deep: false, sat: false, ast: false, com: false, solo: false, air: false, coord: false, grid: false, ...saved, v: 2 };
@@ -350,7 +350,7 @@
   function status() {
     const t = time(), s = altaz(B.sun.h)[0];
     $('when').textContent = visit?.solar ? `${oldDate(t)}, ${hm(parts(t).min)}` : new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    $('cond').textContent = (s > -.8 ? (show.air ? 'Daytime. Tap Daylight below to see the stars' : "Daytime: the stars are up there, but too faint to see outside") : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough && !visit ? '. Location is a guess: set yours in Settings' : '');
+    $('cond').textContent = (s > -.8 ? (show.air ? 'Daytime. Turn off Daylight (last icon) to see the stars' : "Daytime: the stars are up there, but too faint to see outside") : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough && !visit ? '. Location is a guess: set yours in Settings' : '');
     $('where').textContent = visit ? visit.name : place.rough ? '' : `${deg(place.lat, 'N', 'S')}, ${deg(place.lon, 'E', 'W')}${locFrom === 'gps' ? ' (from this device)' : ''}`;
     $('cond').classList.toggle('day', s > -.8);
     $('now').setAttribute('aria-pressed', offset === null);
