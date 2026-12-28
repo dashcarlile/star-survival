@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1321">
+<title>Star Survival</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Star Survival">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" tabindex="0" role="application" aria-label="Star chart. Drag or use arrow keys to look around, plus and minus to zoom."></canvas>
+
+<header>
+  <div class="search">
+    <input id="q" type="search" placeholder="Find a star, planet or constellation" autocomplete="off" spellcheck="false" aria-label="Find in the sky">
+    <ul id="hits" hidden></ul>
+  </div>
+  <button id="tonight" aria-expanded="false">Tonight</button>
+  <button id="layers" aria-expanded="false">Layers</button>
+  <button id="red" aria-pressed="false">Red light</button>
+  <button id="setup">Settings</button>
+</header>
+
+<section id="info" hidden aria-live="polite">
+  <button id="close" aria-label="Close details">&times;</button>
+  <h1 id="i-name"></h1>
+  <p id="i-kind"></p>
+  <dl id="i-facts"></dl>
+  <button id="i-center">Center on it</button>
+  <button id="i-pass" hidden>Show next pass</button>
+</section>
+
+<section id="lay" hidden aria-label="Layers">
+  <button id="lay-close" aria-label="Close layers">&times;</button>
+  <h1>Layers</h1>
+  <div id="checks"></div>
+  <p id="sat-note" class="hint" aria-live="polite" hidden></p>
+</section>
+
+<section id="plan" hidden aria-label="Tonight">
+  <button id="plan-close" aria-label="Close tonight">&times;</button>
+  <h1 id="p-title">Tonight</h1>
+  <p id="p-note"></p>
+  <dl id="p-sun"></dl>
+  <ul id="p-list"></ul>
+</section>
+
+<footer>
+  <div class="status"><strong id="when"></strong><span id="cond"></span></div>
+  <div class="row">
+    <button data-step="-86400000">&minus;1 day</button>
+    <button data-step="-3600000">&minus;1 hr</button>
+    <button id="now" aria-pressed="true">Now</button>
+    <button data-step="3600000">+1 hr</button>
+    <button data-step="86400000">+1 day</button>
+    <button id="pole">Find north</button>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h1>Settings</h1>
+    <h2>Your location</h2>
+    <p id="loc-note"></p>
+    <button type="button" id="gps">Use this device's location</button>
+    <div class="pair">
+      <label>Latitude <input id="lat" type="number" step="any" min="-90" max="90"></label>
+      <label>Longitude <input id="lon" type="number" step="any" min="-180" max="180"></label>
+    </div>
+    <p class="hint">South and west are negative. Your location is saved on this device only.</p>
+    <p class="hint">Star data: d3-celestial &copy; 2015 Olaf Frohn, <a href="LICENSE-star-data.txt">BSD license</a>. Satellite orbits: <a href="https://celestrak.org" rel="noreferrer">CelesTrak</a>.</p>
+    <p id="loc-err" role="alert"></p>
+    <div class="row end"><button value="cancel" formnovalidate>Cancel</button><button id="save" value="save" class="main">Save</button></div>
+  </form>
+</dialog>
+<div id="redlight" hidden></div>
+<script src="data.js"></script>
+<script src="astro.js"></script>
+<script src="sats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
