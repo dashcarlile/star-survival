@@ -22,6 +22,7 @@ header>*{pointer-events:auto}
 footer{position:fixed;left:0;right:0;bottom:0;padding:26px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0c132100,#0c1321e6 40%);pointer-events:none}
 .status{display:flex;flex-wrap:wrap;gap:0 14px;margin-bottom:8px}
 .status span{color:var(--soft)}
+.status span.day{color:var(--brass)}
 .row{display:flex;gap:6px;overflow-x:auto;pointer-events:auto;scrollbar-width:none;padding:3px}
 .row #pole{margin-left:auto}
 .end{justify-content:flex-end;margin-top:12px}
