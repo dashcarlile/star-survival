@@ -15,7 +15,8 @@
     grid: ['Direction and height', 'Compass bearing and degrees above the horizon'],
     lines: ['Constellation lines'], cons: ['Constellation names'], stars: ['Star names'], mw: ['Milky Way']
   };
-  const show = { lines: true, cons: true, stars: true, mw: true, deep: false, sat: false, air: false, coord: false, grid: false, ...store.get('show') };
+  const saved = store.get('show'); if (saved && !saved.v) delete saved.air; // atmosphere used to start off; older saves pick up the new default
+  const show = { lines: true, cons: true, stars: true, mw: true, deep: false, sat: false, air: true, coord: false, grid: false, ...saved, v: 1 };
 
   let offset = null;              // ms the user has moved away from now; null = live
   const time = () => Date.now() + (offset || 0);
@@ -260,7 +261,7 @@
   function status() {
     const t = time(), s = altaz(B.sun.h)[0];
     $('when').textContent = new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    $('cond').textContent = (s > -.8 ? "Sun is up, so stars won't be visible" : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough ? '. Location is a guess: set yours in Settings' : '');
+    $('cond').textContent = (s > -.8 ? (show.air ? 'Daytime. To see the stars behind it, turn off Atmosphere in Layers' : "Sun is up, so stars won't be visible") : s > -6 ? 'Twilight: only the brightest show' : s > -18 ? 'Twilight: fainter stars hidden' : 'Fully dark') + (place.rough ? '. Location is a guess: set yours in Settings' : '');
     $('now').setAttribute('aria-pressed', offset === null);
   }
   function details() {
@@ -403,7 +404,7 @@
   for (const k in LAYERS) {
     const l = document.createElement('label'), i = document.createElement('input'), n = document.createElement('span'); i.type = 'checkbox'; i.id = 'c-' + k; i.checked = show[k]; n.textContent = LAYERS[k][0]; l.append(i, n);
     if (LAYERS[k][1]) { const s = document.createElement('small'); s.textContent = LAYERS[k][1]; l.append(s); }
-    i.onchange = () => { show[k] = i.checked; store.set('show', show); details(); draw(); satUpdate(); }; $('checks').append(l);
+    i.onchange = () => { show[k] = i.checked; store.set('show', show); status(); details(); draw(); satUpdate(); }; $('checks').append(l);
   }
   function layers(open) { $('lay').hidden = !open; $('layers').setAttribute('aria-expanded', open); if (open) { plan(false); if (sel) select(null); satNote(); } }
   $('layers').onclick = () => layers($('lay').hidden); $('lay-close').onclick = () => layers(false);
