@@ -28,13 +28,17 @@
   <button id="setup">Settings</button>
 </header>
 
-<section id="info" hidden aria-live="polite">
+<section id="info" class="card" hidden aria-live="polite">
   <button id="close" aria-label="Close details">&times;</button>
+  <button class="chev" aria-label="More details" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
   <h1 id="i-name"></h1>
   <p id="i-kind"></p>
-  <dl id="i-facts"></dl>
-  <button id="i-center">Center on it</button>
-  <button id="i-pass" hidden>Show next pass</button>
+  <p id="i-look"></p>
+  <div class="more">
+    <dl id="i-facts"></dl>
+    <button id="i-center">Center on it</button>
+    <button id="i-pass" hidden>Show next pass</button>
+  </div>
 </section>
 
 <section id="past" hidden aria-label="History">
@@ -58,12 +62,15 @@
   <p class="hint">Works from 3000 BC to AD 3000. Dates before October 1582 use the old Julian calendar, as historians do. Most stars are where they were then; a few fast ones, like Arcturus, are up to about 1° off by the time of Christ.</p>
 </section>
 
-<section id="story" hidden aria-live="polite">
+<section id="story" class="card" hidden aria-live="polite">
   <button id="story-close" aria-label="Close story">&times;</button>
+  <button class="chev" aria-label="More details" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
   <h1 id="s-title"></h1>
   <p id="s-when"></p>
-  <p id="s-note"></p>
-  <button id="s-back" class="main">Back to today</button>
+  <div class="more">
+    <p id="s-note"></p>
+    <button id="s-back" class="main">Back to today</button>
+  </div>
 </section>
 
 <section id="plan" hidden aria-label="Tonight">

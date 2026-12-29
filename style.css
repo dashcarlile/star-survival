@@ -83,3 +83,22 @@ header,footer{touch-action:none}
 header,footer{transition:opacity .25s}
 .idle header,.idle footer{opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 @media(prefers-reduced-motion:reduce){header,footer,.idle header,.idle footer{transition:none}}
+/* Cards start as a small summary; tap or swipe up for the rest, swipe down to shrink or close */
+#info:not([hidden]),#story:not([hidden]){display:flex;flex-direction:column;overflow:hidden;padding:12px 16px 10px;touch-action:none;cursor:pointer}
+.card::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--line)}
+.card h1{font-size:18px;margin:0 84px 0 0}
+.card #i-kind,.card #i-look,.card #s-when{margin:0;font-size:14px}
+.card #i-kind{margin-right:84px}
+#i-look{color:var(--brass)}
+.card .more{display:none}
+.card.open{cursor:auto}
+.card.open .more{display:block;overflow:auto;min-height:0;margin-top:10px;touch-action:pan-y;overscroll-behavior:contain}
+.card.open #i-look{display:none}
+#story .more{display:block;margin-top:4px}
+#story:not(.open) #s-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;font-size:14px;color:var(--soft)}
+#story:not(.open) #s-back{display:none}
+.chev{position:absolute;top:4px;right:44px;width:44px;padding:0;border:0;background:none}
+.chev svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.open .chev svg{transform:rotate(180deg)}
+@media(max-width:560px){.card{transition:bottom .3s}.idle .card{bottom:calc(10px + env(safe-area-inset-bottom))!important}}
+@media(prefers-reduced-motion:reduce){.card,.chev svg{transition:none!important}}
