@@ -110,12 +110,7 @@
   const rockOk = o => Math.abs(time() / 864e5 + 2440587.5 - (o.comet ? o.tp : o.epoch)) < (o.comet ? 900 : /TNO|DWARF/.test(o.cls) && o.label !== 'Ceres' ? 9000 : 3650);
   function rockWork() { for (const o of rocks) if (sel === o || (o.comet ? show.com : show.ast)) o.now = Astro.small(o, time(), SKY.planets); }
   function compute() { const t = time(); M = Astro.skyMatrix(t, place.lat, place.lon); B = Astro.bodies(t, place.lat, place.lon, SKY.planets); rockWork(); }
-  // On phones a card covers the lower screen, so the view's centre moves up into the clear part
-  function layout() {
-    const card = ['info', 'story'].map($).find(e => !e.hidden), foot = document.querySelector('footer').offsetHeight;
-    document.documentElement.style.setProperty('--foot', foot + 'px');
-    CY = card && W <= 560 ? (document.querySelector('header').getBoundingClientRect().bottom + card.getBoundingClientRect().top) / 2 : H / 2; draw();
-  }
+  function layout() { document.documentElement.style.setProperty('--foot', document.querySelector('footer').offsetHeight + 'px'); draw(); }
   function draw() { if (!dirty) { dirty = true; requestAnimationFrame(() => { dirty = false; paint(); }); } }
 
   const puff = document.createElement('canvas'); puff.width = puff.height = 64;
@@ -357,7 +352,7 @@
   }
   function details() {
     $('info').hidden = !sel; if (!sel) return;
-    $('i-pass').hidden = sel.kind !== 'sat'; if (sel.kind === 'small' && !rockOk(sel)) { $('i-name').textContent = sel.label; $('i-kind').textContent = rockKind(sel); return fill($('i-facts'), [['Position', "Its orbit isn't reliable this far from today"]]); } if (sel.kind === 'sat') return satDetails();
+    $('i-pass').hidden = sel.kind !== 'sat'; if (sel.kind === 'small' && !rockOk(sel)) { $('i-name').textContent = sel.label; $('i-kind').textContent = rockKind(sel); return $('i-look').textContent = '', fill($('i-facts'), [['Orbits', orbits(sel)], ['Position', "Its orbit isn't reliable this far from today"]]); } if (sel.kind === 'sat') return satDetails();
     const [alt, az] = altaz(horiz(sel)), t = time(), b = sel.kind === 'body' && B[sel.id], rows = [];
     $('i-name').textContent = sel.label;
     $('i-kind').textContent = b ? (sel.id === 'sun' ? (dot(b.h, B.moon.h) > cos(.52 * D) ? 'Solar eclipse: the Moon is in front of it' : 'Our star. Never look at it directly.') : sel.id === 'moon' ? (b.shade.mag > 0 ? `Lunar eclipse: ${b.shade.mag >= 1 ? 'fully' : Math.round(b.shade.mag * 100) + '%'} in Earth's shadow` : phase(b)) : 'Planet')
@@ -366,6 +361,7 @@
     rows.push(['Look', `${dir(az)} (${Math.round(az) % 360}°)`], ['Height', alt < 0 ? 'Below the horizon' : `${Math.round(alt)}° up`]);
     const h0 = sel.id === 'sun' || sel.id === 'moon' ? -.833 : -.567;
     const rs = Astro.riseSet(b ? u => altaz(Astro.bodies(u, place.lat, place.lon, SKY.planets)[sel.id].h)[0] : u => altaz(mul(Astro.skyMatrix(u, place.lat, place.lon), sel.now?.v || sel.v))[0], t, h0);
+    $('i-look').textContent = alt >= 0 ? `Look ${dir(az)}, ${Math.round(alt)}° up` : `Below the horizon${rs.rise ? `, rises ${clock(rs.rise)}` : ''}`;
     if (!rs.rise && !rs.set) rows.push(['Rise/set', rs.up ? 'Up all day and night here' : 'Never rises here today']);
     else for (const [k, v] of [['Rises', rs.rise], ['Sets', rs.set]].filter(r => r[1]).sort((p, q) => p[1] - q[1])) rows.push([k, clock(v)]);
     if (sel.kind !== 'con' && !['sun', 'moon'].includes(sel.id)) { const m = b ? b.mag : sel.now ? sel.now.mag : sel.mag; rows.push([sel.comet ? 'Expected brightness' : 'Brightness', `${m.toFixed(1)} (${m < 1.5 ? 'very bright' : m < 3.5 ? 'easy to see' : m < 6 ? 'needs dark skies' : m < 9.5 ? 'needs binoculars' : m < 13 ? 'needs a telescope' : m < 16 ? 'needs a large telescope' : 'too faint for backyard telescopes'})`]); }
@@ -391,18 +387,23 @@
   const far = au => au < .05 ? `${Math.round(au * AUKM * 1000).toLocaleString()} thousand km` : `${Math.round(au * AUKM).toLocaleString()} million km`;
   function bodyRows(id, b) {
     const w = KM[id], rows = [['Width', `${w.toLocaleString()} km (${w > 12742 ? `${+(w / 12742).toPrecision(2)}× Earth` : `${Math.round(w / 127.42)}% of Earth`})`], ['Distance', id === 'moon' ? `${Math.round(b.km).toLocaleString()} km` : far(b.au)]];
-    if (id === 'sun') rows.unshift(['Life stage', 'Prime of life, about halfway through']); else if (id !== 'moon') { const d = SKY.planets[id].el[0][0] ** 1.5; rows.push(['Its year', d < 2 ? `${Math.round(d * 365.25)} days` : `${d.toFixed(d < 20 ? 1 : 0)} Earth years`]); rows.unshift(['Type', { mer: 'Rocky', ven: 'Rocky, thick hot air', mar: 'Rocky, thin cold air', jup: 'Gas giant', sat: 'Gas giant with rings', ura: 'Ice giant', nep: 'Ice giant' }[id]]); }
+    if (id === 'sun') rows.unshift(['Life stage', 'Prime of life, about halfway through']); else if (id !== 'moon') { const d = SKY.planets[id].el[0][0] ** 1.5; rows.push(['Orbits', `The Sun, once every ${d < 2 ? `${Math.round(d * 365.25)} days` : `${d.toFixed(d < 20 ? 1 : 0)} years`}`]); rows.unshift(['Type', { mer: 'Rocky', ven: 'Rocky, thick hot air', mar: 'Rocky, thin cold air', jup: 'Gas giant', sat: 'Gas giant with rings', ura: 'Ice giant', nep: 'Ice giant' }[id]]); }
+    if (id === 'moon') rows.push(['Orbits', 'Earth, once every 27 days']);
     return rows;
   }
   const rockKind = o => o.comet ? (o.e < .97 ? 'Comet that keeps coming back' : 'Comet on a very long journey') : { DWARF: 'Dwarf planet', APO: 'Near-Earth asteroid', ATE: 'Near-Earth asteroid', AMO: 'Near-Earth asteroid', IEO: 'Near-Earth asteroid', MCA: 'Asteroid that crosses Mars’s path', TJN: 'Asteroid sharing Jupiter’s path', TNO: 'Icy world beyond Neptune', CEN: 'Icy body among the outer planets' }[o.cls] || 'Asteroid in the main belt';
+  const PATH = { MBA: 'between Mars and Jupiter', OMB: 'between Mars and Jupiter', AMO: 'coming close to Earth’s path', APO: 'crossing Earth’s path', ATE: 'crossing Earth’s path', TNO: 'far beyond Neptune' };
+  function orbits(o) {
+    const a = o.q / (1 - o.e), P = a ** 1.5, way = o.comet ? 'on a long, stretched path' : o.cls === 'DWARF' ? (a < 5 ? PATH.MBA : 'mostly beyond Neptune') : PATH[o.cls];
+    return `The Sun, ${way ? way + ', ' : ''}${o.e >= .97 ? 'taking centuries or more, or passing only once' : `once every ${P < 2 ? `${Math.round(P * 365.25)} days` : `${P < 20 ? P.toFixed(1) : P < 1000 ? Math.round(P) : `${(+P.toPrecision(2)).toLocaleString()} or so`} years`}`}`;
+  }
   function rockRows(o) {
-    const rows = [], a = o.q / (1 - o.e), P = a ** 1.5;
-    rows.push(['Made of', o.comet ? 'Ice and dust, with a glowing cloud near the Sun' : o.cls === 'TNO' || (o.cls === 'DWARF' && o.label !== 'Ceres') ? 'Ice and rock' : 'Rock and metal']);
+    const rows = [['Orbits', orbits(o)]];
+    rows.push(['Made of', o.comet ? 'Ice and dust, with a glowing cloud near the Sun' : o.cls === 'TNO' || (o.cls === 'DWARF' && o.label !== 'Ceres') ? 'Ice and rock' : o.label === 'Ceres' ? 'Rock and ice' : 'Rock and metal']);
     if (o.km) rows.push(['Width', `${o.km < 10 ? o.km.toFixed(1) : Math.round(o.km).toLocaleString()} km`]);
     if (o.comet) rows.push(['Closest to Sun', new Date((o.tp - 2440587.5) * 864e5).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })]);
     rows.push(['From Earth', far(o.now.au)], ['From the Sun', far(o.now.r)]);
     if (o.comet && Math.abs(time() / 864e5 + 2440587.5 - o.epoch) > 700) rows.push(['Position', 'Approximate, may be off by a degree or so']);
-    if (o.e < .97) rows.push(['One orbit', P < 2 ? `${Math.round(P * 365.25)} days` : `${P.toFixed(P < 20 ? 1 : 0)} years`]);
     return rows;
   }
   let passKey = '', pass = null;
@@ -410,15 +411,16 @@
   function satDetails() {
     const l = satOk(sel) && satLook(sel), rows = []; $('i-name').textContent = sel.label;
     $('i-kind').textContent = sel.main ? 'Space station, people on board' : sel.junk ? 'Spent rocket part in orbit' : 'Satellite';
-    if (!l) { $('i-pass').hidden = true; return fill($('i-facts'), [['Position', "The saved orbit doesn't cover this date"]]); }
+    if (!l) { $('i-pass').hidden = true; $('i-look').textContent = ''; return fill($('i-facts'), [['Position', "The saved orbit doesn't cover this date"]]); }
     const [alt, az] = altaz(l.h), dark = altaz(B.sun.h)[0] < -6;
-    rows.push(['Look', `${dir(az)} (${Math.round(az) % 360}°)`], ['Height', alt < 0 ? 'Below the horizon' : `${Math.round(alt)}° up`], ['Distance', `${Math.round(l.km).toLocaleString()} km`], ['Orbiting', `${Math.round(l.up).toLocaleString()} km above Earth`],
+    rows.push(['Look', `${dir(az)} (${Math.round(az) % 360}°)`], ['Height', alt < 0 ? 'Below the horizon' : `${Math.round(alt)}° up`], ['Distance', `${Math.round(l.km).toLocaleString()} km`], ['Orbits', `Earth, ${Math.round(l.up).toLocaleString()} km up`],
       ['Right now', alt < 0 ? 'Out of view' : !l.lit ? "In Earth's shadow" : !dark ? 'Sky is too bright to see it' : alt < 10 ? 'Very low, hard to see' : 'Visible: watch it move']);
     const key = [sel.s.id, sel.s.epoch, place.lat, place.lon].join(), t = time(); // passes are worked out once, then reused until over
     if (key !== passKey || t < passFrom || (pass ? t > pass.end : t > passFrom + 36e5)) { passKey = key; passFrom = t; pass = Sats.passes(sel.s, t, place.lat, place.lon, SKY.planets)[0] || null; }
     { const age = Math.round((Date.now() - sel.s.epoch) / 864e5); if (age > 7) rows.push(['Orbit data', `${age} days old, may be off`]); }
     rows.push(['Next visible', pass ? `${day(pass.start)}${clock(pass.start)} to ${clock(pass.end)}` : 'Not in the next 3 days']);
     if (pass) rows.push(['Path', `${dir(altaz(pass.from)[1])} to ${dir(altaz(pass.to)[1])}, ${Math.round(altaz(pass.top)[0])}° at its highest`]);
+    $('i-look').textContent = alt >= 0 ? `Look ${dir(az)}, ${Math.round(alt)}° up` : pass ? `Next visible ${day(pass.start)}${clock(pass.start)}` : 'Below the horizon';
     $('i-pass').hidden = !pass; fill($('i-facts'), rows);
   }
   let passFrom = 0;
@@ -443,7 +445,7 @@
   }
   setInterval(tick, 200); setInterval(() => { if (sel?.kind === 'sat' && !document.hidden) details(); }, 1000);
   function hush() { $('toast').hidden = true; toastFor = ''; }
-  function select(o, go) { sel = o; guide = null; if (o) hush(); if (o) { plan(false); past(false); $('story').hidden = true; if (o.kind === 'small') o.now = Astro.small(o, time(), SKY.planets); } details(); draw(); if (o && go) lookAt(horiz(o), min(view.fov, 60)); }
+  function select(o, go) { if (o !== sel) expand($('info'), false); sel = o; guide = null; if (o) hush(); if (o) { plan(false); past(false); $('story').hidden = true; if (o.kind === 'small') o.now = Astro.small(o, time(), SKY.planets); } details(); draw(); if (o && go) lookAt(horiz(o), min(view.fov, 60)); }
 
   const ptr = new Map(); let moved = 0, pinch = 0;
   const pan = (dx, dy) => { const k = view.fov / max(W, H); if (aim) { aim.trim -= dx * k / max(.25, cos(view.alt * D)); return; } view.az -= dx * k / max(.25, cos(view.alt * D)); view.alt += dy * k; clampView(); draw(); };
@@ -601,7 +603,7 @@
     travel({ name, place: { lat, lon }, solar: true, guest: e.guest, at: ms }, ms);
     const at = e.look.map(k => k === 'guest' ? mul(M, vec(e.guest.ra, e.guest.dec)) : B[k].h), aim = Astro.unit([0, 1, 2].map(i => at.reduce((s, h) => s + h[i], 0)));
     if (e.lift) aim[2] = sin(e.lift * D) * hypot(aim[0], aim[1]) / cos(e.lift * D);
-    $('s-title').textContent = e.title; $('s-when').textContent = `${oldDate(ms)}, seen from ${name}`; $('s-note').textContent = e.note; $('story').hidden = false; $('story').scrollTop = 0;
+    $('s-title').textContent = e.title; $('s-when').textContent = `${oldDate(ms)}, seen from ${name}`; $('s-note').textContent = e.note; $('story').hidden = false; expand($('story'), false);
     lookAt(Astro.unit(aim), e.fov);
   }
   let grp = '';
@@ -664,15 +666,33 @@
       e => { err.textContent = e.code === 1 ? 'Location is blocked for this page. Allow it in the browser, or type it in.' : "Couldn't get a location. Try again under open sky, or type it in."; }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 0 });
   };
 
+  // ---- cards: small until tapped or swiped up ----
+  function expand(c, v) {
+    if (c.classList.contains('open') === v) return; const a = c.offsetHeight;
+    c.classList.toggle('open', v); c.querySelector('.more').scrollTop = 0;
+    const b = c.querySelector('.chev'); b.setAttribute('aria-expanded', v); b.setAttribute('aria-label', v ? 'Fewer details' : 'More details');
+    if (a && !matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate([{ height: a + 'px' }, { height: c.offsetHeight + 'px' }], { duration: 200, easing: 'ease-out' });
+  }
+  for (const c of document.querySelectorAll('.card')) {
+    let y0 = null, swiped = false; const open = () => c.classList.contains('open');
+    c.addEventListener('pointerdown', e => { swiped = false; y0 = open() && e.target.closest('.more') ? null : e.clientY; });
+    c.addEventListener('pointermove', e => {
+      if (y0 === null || !e.buttons) return; const d = e.clientY - y0; if (Math.abs(d) < 24) return;
+      y0 = null; swiped = true; if (d < 0) expand(c, true); else if (open()) expand(c, false); else c.querySelector('button').click();
+    });
+    c.addEventListener('click', e => { if (swiped && e.isTrusted) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    c.addEventListener('click', e => { if (e.target.closest('.chev')) expand(c, !open()); else if (!e.target.closest('button') && !(open() && e.target.closest('.more'))) expand(c, !open()); });
+  }
+
   // ---- bars fade when unused ----
   const root = document.documentElement, bars = ['header', 'footer'].map(q => document.querySelector(q)), mouse = matchMedia('(hover:hover)');
   let idleEnd = 0;
   function wake() { root.classList.remove('idle'); clearTimeout(idleEnd); idleEnd = setTimeout(rest, 5000); }
   function rest() {
-    const busy = dlg.open || !$('plan').hidden || !$('past').hidden || document.activeElement === $('q') || bars.some(b => (mouse.matches && b.matches(':hover')) || b.querySelector(':focus-visible'));
+    const busy = dlg.open || document.querySelector('.card.open:not([hidden])') || !$('plan').hidden || !$('past').hidden || document.activeElement === $('q') || bars.some(b => (mouse.matches && b.matches(':hover')) || b.querySelector(':focus-visible'));
     if (busy) return wake();
     root.classList.add('idle');
-    if (!store.get('faded')) { store.set('faded', true); toast('idle', 'Tap the sky to bring the buttons back'); }
+    if (!store.get('faded') && !document.querySelector('.card:not([hidden])')) { store.set('faded', true); toast('idle', 'Tap the sky to bring the buttons back'); }
   }
   for (const b of bars) for (const ev of ['pointerdown', 'pointermove', 'click', 'focusin']) b.addEventListener(ev, wake);
   $('bar').addEventListener('scroll', wake, { passive: true });
@@ -686,7 +706,7 @@
   document.addEventListener('gesturestart', e => { if (!zoomed()) e.preventDefault(); }, { passive: false }); // Safari only
 
   function size() { const d = min(devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight; CY = H / 2; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
-  addEventListener('resize', size); { const o = new ResizeObserver(layout); for (const e of ['info', 'story'].map($).concat(document.querySelector('footer'))) o.observe(e); }
+  addEventListener('resize', size); { const o = new ResizeObserver(layout); o.observe(document.querySelector('footer')); }
   if (place.lat < 0) view.az = 0;
   compute(); size(); refresh(); wake();
   setInterval(() => { if (!document.hidden) refresh(); }, 15000);
