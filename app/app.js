@@ -41,7 +41,7 @@
   const DEEP = { snr: 'Supernova remnant', gc: 'Globular star cluster', oc: 'Open star cluster', sfr: 'Nebula, star-forming region', pos: 'Star group', pn: 'Planetary nebula', s: 'Spiral galaxy', e: 'Elliptical galaxy', rn: 'Reflection nebula', i: 'Irregular galaxy' };
   const tint = bv => bv < 0 ? '#b9ccff' : bv < .3 ? '#dbe5ff' : bv < .6 ? '#fbf8f2' : bv < 1 ? '#ffecc9' : bv < 1.4 ? '#ffd29c' : '#ffb37c';
   const stars = SKY.stars.map(s => ({ kind: 'star', v: vec(s[0], s[1]), mag: s[2], color: tint(s[3]), name: s[4], label: s[4] || (s[5] ? `${s[5]} ${conName[s[6]] || s[6]}` : `Star in ${conName[s[6]] || 'unnamed region'}`), con: s[6], f: s[7] }));
-  const cons = SKY.cons.map(c => ({ kind: 'con', label: c[1], en: c[2], rank: c[3], v: vec(c[4], c[5]) }));
+  const cons = SKY.cons.map(c => ({ kind: 'con', ab: c[0], label: c[1], en: c[2], rank: c[3], v: vec(c[4], c[5]) }));
   const rocks = SKY.small.map(s => ({ kind: 'small', label: s[0], comet: s[1] === 'c', epoch: s[2], e: s[3], q: s[4], i: s[5], n: s[6], w: s[7], tp: s[8], H: s[9], G: s[10], km: s[11], cls: s[12] }));
   const deep = SKY.messier.map(m => ({ kind: 'deep', label: m[1] || m[0], code: m[0], type: m[2], mag: m[3], v: vec(m[4], m[5]), dim: m[6], size: (m[6].match(/[\d.]+/g) || [5]).map(Number) }));
   const lines = SKY.lines.flatMap(l => l[1].map(p => p.map(q => vec(...q))));
@@ -351,7 +351,7 @@
     $('now').setAttribute('aria-pressed', offset === null);
   }
   function details() {
-    $('info').hidden = !sel; if (!sel) return;
+    $('info').hidden = !sel; if (!sel) return; $('i-more').hidden = !lore(sel);
     $('i-pass').hidden = sel.kind !== 'sat'; if (sel.kind === 'small' && !rockOk(sel)) { $('i-name').textContent = sel.label; $('i-kind').textContent = rockKind(sel); return $('i-look').textContent = '', fill($('i-facts'), [['Orbits', orbits(sel)], ['Position', "Its orbit isn't reliable this far from today"]]); } if (sel.kind === 'sat') return satDetails();
     const [alt, az] = altaz(horiz(sel)), t = time(), b = sel.kind === 'body' && B[sel.id], rows = [];
     $('i-name').textContent = sel.label;
@@ -368,6 +368,21 @@
     if (sel.kind === 'deep' && sel.dim) { const s = sel.size[0]; rows.push(['Size', s >= 25 ? `${(s / 31).toFixed(1)}× the Moon's width` : `${s} arcminutes (Moon is 31)`]); }
     if (show.coord) { const [r, d] = equatorial(horiz(sel)), m = Math.round(r * 4) % 1440; rows.push(['Coordinates', `${Math.floor(m / 60)}h ${m % 60}m, ${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)}°`]); }
     fill($('i-facts'), rows);
+  }
+  // ---- the stories behind them ----
+  function lore(o) { // [heading, text, sources]
+    const L = LORE, of = (h, e) => e && [h, ...e];
+    if (o.kind === 'con') return of(o.label, L.con[o.ab]);
+    if (o.kind === 'body') return of(o.label, L.body[o.id]);
+    if (o.kind === 'star') return of(o.name, L.star[o.name]) || of(`Its constellation, ${conName[o.con]}`, L.con[o.con]);
+    if (o.kind === 'deep') return of(o.label, L.deep[o.code]) || of("On Messier's list", L.deep['']);
+    if (o.kind === 'small') return o.comet ? of('What people made of comets', L.comet) : of(o.label, L.small[o.label]) || of('Naming the asteroids', L.small['']);
+    return null;
+  }
+  function read(v) {
+    const c = $('info'), b = $('i-more'); c.classList.toggle('reading', v); b.textContent = v ? 'Facts' : 'More'; b.setAttribute('aria-expanded', v); if (!v) return;
+    const [h, text, from] = lore(sel), el = (t, x, k) => { const e = document.createElement(t); e.textContent = x; if (k) e.className = k; return e; };
+    $('i-read').replaceChildren(...(h === sel.label ? [] : [el('h2', h)]), ...text.split('|').map(t => el('p', t)), el('p', `From: ${from}`, 'hint'));
   }
   // ---- what things are ----
   const HUE = { O: 'Blue', B: 'Blue-white', A: 'White', F: 'Yellow-white', G: 'Yellow', K: 'Orange', M: 'Red', W: 'Very hot blue', C: 'Deep red carbon', S: 'Deep red', N: 'Deep red carbon', R: 'Deep red carbon', D: 'White' };
@@ -445,7 +460,7 @@
   }
   setInterval(tick, 200); setInterval(() => { if (sel?.kind === 'sat' && !document.hidden) details(); }, 1000);
   function hush() { $('toast').hidden = true; toastFor = ''; }
-  function select(o, go) { if (o !== sel) expand($('info'), false); sel = o; guide = null; if (o) hush(); if (o) { plan(false); past(false); $('story').hidden = true; if (o.kind === 'small') o.now = Astro.small(o, time(), SKY.planets); } details(); draw(); if (o && go) lookAt(horiz(o), min(view.fov, 60)); }
+  function select(o, go) { if (o !== sel) { expand($('info'), false); read(false); } sel = o; guide = null; if (o) hush(); if (o) { plan(false); past(false); $('story').hidden = true; if (o.kind === 'small') o.now = Astro.small(o, time(), SKY.planets); } details(); draw(); if (o && go) lookAt(horiz(o), min(view.fov, 60)); }
 
   const ptr = new Map(); let moved = 0, pinch = 0;
   const pan = (dx, dy) => { const k = view.fov / max(W, H); if (aim) { aim.trim -= dx * k / max(.25, cos(view.alt * D)); return; } view.az -= dx * k / max(.25, cos(view.alt * D)); view.alt += dy * k; clampView(); draw(); };
@@ -519,6 +534,7 @@
 
   // ---- buttons ----
   $('close').onclick = () => select(null);
+  $('i-more').onclick = () => { read(!$('info').classList.contains('reading')); expand($('info'), true); $('info').querySelector('.more').scrollTop = 0; };
   $('i-center').onclick = () => sel && lookAt(horiz(sel), min(view.fov, 60));
   for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => { offset = (offset || 0) + +b.dataset.step; refresh(); plan(!$('plan').hidden); };
   $('now').onclick = () => { leave(); offset = null; refresh(); plan(!$('plan').hidden); };
@@ -669,7 +685,7 @@
   // ---- cards: small until tapped or swiped up ----
   function expand(c, v) {
     if (c.classList.contains('open') === v) return; const a = c.offsetHeight;
-    c.classList.toggle('open', v); c.querySelector('.more').scrollTop = 0;
+    if (!v && c.id === 'info') read(false); c.classList.toggle('open', v); c.querySelector('.more').scrollTop = 0;
     const b = c.querySelector('.chev'); b.setAttribute('aria-expanded', v); b.setAttribute('aria-label', v ? 'Fewer details' : 'More details');
     if (a && !matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate([{ height: a + 'px' }, { height: c.offsetHeight + 'px' }], { duration: 200, easing: 'ease-out' });
   }

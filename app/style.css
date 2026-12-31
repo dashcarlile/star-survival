@@ -93,7 +93,6 @@ header,footer{transition:opacity .25s}
 .card .more{display:none}
 .card.open{cursor:auto}
 .card.open .more{display:block;overflow:auto;min-height:0;margin-top:10px;touch-action:pan-y;overscroll-behavior:contain}
-.card.open #i-look{display:none}
 #story .more{display:block;margin-top:4px}
 #story:not(.open) #s-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;font-size:14px;color:var(--soft)}
 #story:not(.open) #s-back{display:none}
@@ -102,3 +101,12 @@ header,footer{transition:opacity .25s}
 .open .chev svg{transform:rotate(180deg)}
 @media(max-width:560px){.card{transition:bottom .3s}.idle .card{bottom:calc(10px + env(safe-area-inset-bottom))!important}}
 @media(prefers-reduced-motion:reduce){.card,.chev svg{transition:none!important}}
+/* "More" swaps the facts for the story behind the object */
+#i-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px}
+#i-more{margin:-12px -14px -10px 0;padding:0 14px;min-height:44px;border:0;background:none;color:var(--text);font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--brass)}
+#i-read{display:none;-webkit-user-select:text;user-select:text}
+.reading #i-read{display:block}
+.reading .more>:not(#i-read){display:none}
+#i-read h2{margin:0 0 6px}
+#i-read p{margin:0 0 10px;line-height:1.5}
+#i-read .hint{margin-bottom:4px}
